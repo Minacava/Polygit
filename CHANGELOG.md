@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+## 1.2.9
+
+Parser, translate, and CI fixes landed after 1.2.8:
+
 - CI: add ESLint (`npm run lint`) and run the verify matrix on Ubuntu and macOS
 - Fix: keep HTML block tags, task-list checkboxes, and `***` / `___` thematic breaks out of translation segments
 - Fix: unescape quoted YAML front matter values and keep string scalars like `"2024"` / `"true"` quoted on serialize
 - Fix: count only successful `translate` segments in the summary and exit 1 on `needs_fix`
-- Warn with the opening line number when a `$$` math block is unclosed, and keep the following document content available for translation. Closed math blocks remain raw.
+- Fix: warn with the opening line number when a `$$` math block is unclosed, and keep the following document content available for translation
 - Fix: strip localized LLM translation preambles while preserving legitimate source text
 
 ## 1.2.8
