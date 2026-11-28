@@ -14,7 +14,7 @@ interface MarkdownSkeleton {
   eol: "\n" | "\r\n";
 }
 
-const LIST_ITEM = /^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$/;
+const LIST_ITEM = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)(.*)$/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/;
 const FENCE_OPEN = /^(\s{0,3})(`{3,}|~{3,})(.*)$/;
@@ -23,19 +23,24 @@ const REF_DEF = /^\s{0,3}\[[^\]]+\]:\s*\S/;
 const HTML_COMMENT_OPEN = /^\s*<!--/;
 const MDX_ESM = /^(import|export)\s/;
 const JSX_BLOCK = /^\s*<\/?[A-Z][\w.]*/;
+/** Line that is only a lowercase HTML open/close tag (attributes allowed). */
+const HTML_BLOCK_TAG = /^\s*<\/?[a-z][\w-]*(?:\s[^>]*)?\s*>\s*$/;
 const HEADING_ID = /\s*(\{#[^}]+\})\s*$/;
 const DEFAULT_FM_KEYS = new Set(["title", "description", "sidebar_label"]);
 const FM_KEY = /^(\s*([\w-]+)\s*:\s*)(["']?)(.*)$/;
 /** VitePress / markdown-it container fences: `::: tip`, `::: warning Title`, `:::`. */
 const CONTAINER_FENCE = /^:::(?:\s|$)/;
 const SETEXT_UNDERLINE = /^(=+|-+)\s*$/;
+/** CommonMark thematic break: 3+ of -, *, or _ with optional spaces (≤3 leading spaces). */
+const THEMATIC_BREAK = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$/;
 
 /**
  * Markdown parser:
  * - YAML front matter: configurable keys become segments; rest stays raw
- * - fenced code (``` / ~~~), HTML comments, ref defs, MDX/JSX stay raw
+ * - fenced code (``` / ~~~), HTML comments/tags, ref defs, MDX/JSX stay raw
  * - VitePress `:::` containers and `$$` math blocks stay raw
- * - list items (incl. `1)`) and table cells become segments
+ * - thematic breaks (`***`, `___`, `- - -`) stay raw; `---` setext still works
+ * - list items (incl. task-list `[ ]`/`[x]` prefix) and table cells become segments
  * - blockquotes: `>` prefix raw, body segmented
  * - prose sentence gaps preserve original newlines / hard breaks
  */
@@ -212,7 +217,8 @@ export const markdownParser: Parser = {
       }
 
       // Setext headings: title line(s) in buffer + === / --- underline.
-      // Orphan underline / thematic break (empty buffer) stays raw.
+      // Orphan underline (empty buffer) stays raw. Checked before thematic breaks
+      // so a buffered title + `---` still becomes a setext heading.
       if (SETEXT_UNDERLINE.test(line)) {
         if (proseBuffer.length > 0 && proseBuffer.some((l) => l.trim().length > 0)) {
           const title = proseBuffer.map((l) => l.trim()).filter(Boolean).join(" ");
@@ -223,6 +229,15 @@ export const markdownParser: Parser = {
           flushProse();
           pushRaw(`${line}\n`);
         }
+        i += 1;
+        prevBlank = false;
+        continue;
+      }
+
+      // Thematic breaks (`***`, `___`, `- - -`); `---` alone already handled above.
+      if (THEMATIC_BREAK.test(line)) {
+        flushProse();
+        pushRaw(`${line}\n`);
         i += 1;
         prevBlank = false;
         continue;
@@ -277,7 +292,12 @@ export const markdownParser: Parser = {
         continue;
       }
 
-      if (REF_DEF.test(line) || MDX_ESM.test(line.trim()) || JSX_BLOCK.test(line)) {
+      if (
+        REF_DEF.test(line) ||
+        MDX_ESM.test(line.trim()) ||
+        JSX_BLOCK.test(line) ||
+        HTML_BLOCK_TAG.test(line)
+      ) {
         flushProse();
         pushRaw(`${line}\n`);
         i += 1;
