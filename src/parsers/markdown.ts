@@ -101,18 +101,14 @@ export const markdownParser: Parser = {
             const prefix = m[1]!;
             const quote = m[3] ?? "";
             let value = m[4] ?? "";
-            // Strip matching closing quote if present.
+            // Strip matching closing quote if present, then unescape the scalar.
             if (quote && value.endsWith(quote)) {
-              value = value.slice(0, -quote.length);
-              // Drop source quotes; serialize re-quotes when YAML needs it (PG-23).
-              pushRaw(prefix);
-              if (value) pushSegment(value, { yamlEscape: true });
-              pushRaw("\n");
-            } else {
-              pushRaw(prefix);
-              if (value) pushSegment(value, { yamlEscape: true });
-              pushRaw("\n");
+              value = unescapeYamlQuotedScalar(quote, value.slice(0, -quote.length));
             }
+            // Drop source quotes; serialize re-quotes when YAML needs it (PG-23 / #58).
+            pushRaw(prefix);
+            if (value) pushSegment(value, { yamlEscape: true });
+            pushRaw("\n");
           } else {
             pushRaw(`${line}\n`);
           }
@@ -400,13 +396,27 @@ export const markdownParser: Parser = {
   },
 };
 
+/** Undo YAML single- or double-quoted scalar escapes after the quotes are stripped. */
+function unescapeYamlQuotedScalar(quote: string, value: string): string {
+  if (quote === "'") return value.replace(/''/g, "'");
+  if (quote === '"') return value.replace(/\\(["\\])/g, "$1");
+  return value;
+}
+
+const YAML_BOOL_NULL = /^(true|false|yes|no|on|off|null|~)$/i;
+const YAML_NUMBER = /^[-+]?(\d[\d_]*)(\.\d+)?([eE][-+]?\d+)?$/;
+const YAML_INDICATOR_START = /^[-+?:,[\]{}#&*!|>'"%@`]/;
+
 /** Quote a YAML scalar when it would break unquoted parsing (e.g. French " : "). */
 function yamlQuoteIfNeeded(value: string): string {
   if (
     value === "" ||
     /[\n\r:#\[\]{},&*?|>!%@`'"]/.test(value) ||
     value !== value.trim() ||
-    value.includes(": ")
+    value.includes(": ") ||
+    YAML_BOOL_NULL.test(value) ||
+    YAML_NUMBER.test(value) ||
+    YAML_INDICATOR_START.test(value)
   ) {
     return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   }

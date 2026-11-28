@@ -157,6 +157,49 @@ describe("markdown parser", () => {
     const out = markdownParser.serialize(parsed.skeleton, map);
     assert.match(out, /description:\s*"Démarrage : installation"/);
   });
+
+  it("unescapes quoted front matter and keeps YAML string scalars quoted (#58)", () => {
+    const input = [
+      "---",
+      "title: 'It''s fine'",
+      'description: "Say \\"hi\\""',
+      'sidebar_label: "2024"',
+      "---",
+      "",
+      "Body.",
+      "",
+    ].join("\n");
+    const parsed = markdownParser.parse(input);
+    const texts = parsed.segments.map((s) => s.sourceText);
+    assert.deepEqual(
+      texts.filter((t) => t !== "Body."),
+      ["It's fine", 'Say "hi"', "2024"],
+    );
+
+    const identity = new Map(parsed.segments.map((s) => [s.orderIndex, s.sourceText]));
+    const out = markdownParser.serialize(parsed.skeleton, identity);
+    assert.match(out, /title:\s*"It's fine"/);
+    assert.match(out, /description:\s*"Say \\"hi\\""/);
+    assert.match(out, /sidebar_label:\s*"2024"/);
+
+    // Re-parse: segment text must stay the real strings (not doubled escapes).
+    const again = markdownParser.parse(out);
+    assert.deepEqual(
+      again.segments.map((s) => s.sourceText).filter((t) => t !== "Body."),
+      ["It's fine", 'Say "hi"', "2024"],
+    );
+  });
+
+  it("quotes YAML bool/null-like front matter strings on serialize (#58)", () => {
+    for (const value of ["true", "null", "yes", "FALSE", "~"]) {
+      const input = ["---", `title: "${value}"`, "---", "", "Body.", ""].join("\n");
+      const parsed = markdownParser.parse(input);
+      assert.ok(parsed.segments.some((s) => s.sourceText === value));
+      const identity = new Map(parsed.segments.map((s) => [s.orderIndex, s.sourceText]));
+      const out = markdownParser.serialize(parsed.skeleton, identity);
+      assert.match(out, new RegExp(String.raw`title:\s*"${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+    }
+  });
 });
 
 for (const eol of ["\n", "\r\n"]) {
