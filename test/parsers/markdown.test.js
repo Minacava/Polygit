@@ -144,6 +144,54 @@ describe("markdown parser", () => {
     assert.match(out, /Line one\.  \nLine two\./);
   });
 
+  it("keeps HTML tags, task-list markers, and thematic breaks raw (#55)", () => {
+    const input = [
+      "# T",
+      "",
+      '<div class="x">',
+      "Inside div.",
+      "</div>",
+      "",
+      "- [ ] Task open",
+      "- [x] Task done",
+      "",
+      "***",
+      "",
+    ].join("\n");
+    const parsed = markdownParser.parse(input);
+    assert.deepEqual(parsed.segments.map((s) => s.sourceText), [
+      "T",
+      "Inside div.",
+      "Task open",
+      "Task done",
+    ]);
+
+    const fake = new Map(parsed.segments.map((s) => [s.orderIndex, `FR: ${s.sourceText}`]));
+    const out = markdownParser.serialize(parsed.skeleton, fake);
+    assert.match(out, /<div class="x">\nFR: Inside div\.\n<\/div>/);
+    assert.match(out, /- \[ \] FR: Task open\n- \[x\] FR: Task done/);
+    assert.match(out, /\n\*\*\*\n/);
+    assert.doesNotMatch(out, /FR: <div/);
+    assert.doesNotMatch(out, /FR: \*\*\*/);
+  });
+
+  it("keeps spaced thematic breaks raw and preserves setext headings (#55)", () => {
+    for (const rule of ["***", "___", "* * *", "- - -"]) {
+      const parsed = markdownParser.parse(`Before.\n\n${rule}\n\nAfter.\n`);
+      assert.deepEqual(parsed.segments.map((s) => s.sourceText), ["Before.", "After."]);
+      const identity = new Map(parsed.segments.map((s) => [s.orderIndex, s.sourceText]));
+      assert.ok(markdownParser.serialize(parsed.skeleton, identity).includes(rule));
+    }
+
+    const setext = markdownParser.parse("Big title\n=======\n\nBody.\n");
+    assert.ok(setext.segments.some((s) => s.sourceText === "Big title"));
+    const out = markdownParser.serialize(
+      setext.skeleton,
+      new Map(setext.segments.map((s) => [s.orderIndex, s.sourceText])),
+    );
+    assert.match(out, /Big title\n=======/);
+  });
+
   it("quotes frontmatter values that would break YAML (PG-23)", () => {
     const input = ["---", "description: Install it", "---", "", "Body.", ""].join("\n");
     const parsed = markdownParser.parse(input);
