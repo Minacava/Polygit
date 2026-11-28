@@ -141,7 +141,7 @@ describe("markdown parser", () => {
     assert.match(out, /\$\$\nE = mc\^2\n\$\$/);
     assert.match(out, /Big title\n=========/);
     // Hard break: trailing two spaces before newline preserved between lines.
-    assert.match(out, /Line one\.  \nLine two\./);
+    assert.match(out, /Line one\.\s{2}\nLine two\./);
   });
 
   it("keeps HTML tags, task-list markers, and thematic breaks raw (#55)", () => {

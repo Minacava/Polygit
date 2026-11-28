@@ -12,7 +12,6 @@ import {
   readConfig,
   requireProjectRoot,
   resolveInsideProject,
-  writeConfig,
 } from "../core/project.js";
 import {
   rebuildGlossaryUsage,
@@ -88,7 +87,7 @@ export function runImport(
 ): ImportFileResult[] {
   const projectRoot = requireProjectRoot();
   const config = readConfig(projectRoot);
-  let contentRoots = [...config.contentRoots];
+  const contentRoots = [...config.contentRoots];
 
   if (options.root) {
     const rootRel = normalizeRootPath(options.root);

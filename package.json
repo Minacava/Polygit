@@ -52,9 +52,10 @@
     "build": "tsc -p tsconfig.json",
     "clean": "rm -rf dist",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepublishOnly": "npm run typecheck && npm test && npm run security:audit",
+    "lint": "eslint .",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run security:audit",
     "security:audit": "npm audit --omit=dev",
-    "test": "npm run build && node --test $(find test -name '*.test.js' | sort)",
+    "test": "npm run build && node scripts/run-tests.mjs",
     "pack:check": "npm pack --dry-run"
   },
   "engines": {
@@ -71,9 +72,13 @@
     "simple-git": "^4.0.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "^7.6.12",
     "@types/cli-progress": "^3.11.6",
     "@types/node": "^22.20.2",
-    "typescript": "^5.8.2"
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.74.0"
   }
 }
