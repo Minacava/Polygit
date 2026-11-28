@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- CI: add ESLint (`npm run lint`) and run the verify matrix on Ubuntu, macOS, and Windows
+- CI: add ESLint (`npm run lint`) and run the verify matrix on Ubuntu and macOS
 - Fix: keep HTML block tags, task-list checkboxes, and `***` / `___` thematic breaks out of translation segments
 - Fix: unescape quoted YAML front matter values and keep string scalars like `"2024"` / `"true"` quoted on serialize
 - Fix: count only successful `translate` segments in the summary and exit 1 on `needs_fix`
