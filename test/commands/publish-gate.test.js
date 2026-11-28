@@ -8,10 +8,6 @@ import { runInit } from "../../dist/commands/init.js";
 import { runPublish } from "../../dist/commands/publish.js";
 import { openDatabase } from "../../dist/core/db.js";
 import {
-  DEFAULT_CONFIG,
-  writeConfig,
-} from "../../dist/core/project.js";
-import {
   markGlossarySegmentsStale,
   rebuildGlossaryUsage,
   replaceDocumentSegments,

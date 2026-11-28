@@ -139,7 +139,7 @@ function splitSentencesWithGaps(text: string, lang = "en"): ProsePart[] {
     }
     return parts.length > 0 ? parts : [{ sourceText: text, gapAfter: "" }];
   } catch {
-    const parts = text.split(/(?<=[.!?…])(\s+)(?=["'“‘(\[]*[A-ZÀ-ÖØ-Þ])/u);
+    const parts = text.split(/(?<=[.!?…])(\s+)(?=["'“‘([]*[A-ZÀ-ÖØ-Þ])/u);
     // split with capturing groups: [sentence, gap, sentence, gap, ...]
     const out: ProsePart[] = [];
     for (let i = 0; i < parts.length; i += 2) {

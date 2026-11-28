@@ -431,7 +431,7 @@ const YAML_INDICATOR_START = /^[-+?:,[\]{}#&*!|>'"%@`]/;
 function yamlQuoteIfNeeded(value: string): string {
   if (
     value === "" ||
-    /[\n\r:#\[\]{},&*?|>!%@`'"]/.test(value) ||
+    /[\n\r:#[\]{},&*?|>!%@`'"]/.test(value) ||
     value !== value.trim() ||
     value.includes(": ") ||
     YAML_BOOL_NULL.test(value) ||
