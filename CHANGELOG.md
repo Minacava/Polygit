@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Warn with the opening line number when a `$$` math block is unclosed, and keep the following document content available for translation. Closed math blocks remain raw.
 - Fix: strip localized LLM translation preambles while preserving legitimate source text
 
 ## 1.2.8
